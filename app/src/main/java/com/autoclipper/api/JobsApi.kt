@@ -206,6 +206,14 @@ class JobsApi(private val baseUrl: String) {
     fun getThumbnails(jobId: String): List<ThumbnailVariant> =
         parseThumbnails(requestArray("GET", "/api/v1/jobs/$jobId/thumbnails"))
 
+    /** Tahap 5 — buat ZIP hasil, kembalikan ukuran + URL unduh. */
+    fun exportJob(jobId: String): Pair<String, Long> {
+        val o = request("POST", "/api/v1/jobs/$jobId/export")
+        return o.getString("zip_url") to o.getLong("size_bytes")
+    }
+
+    fun exportDownloadUrl(jobId: String, zipUrl: String): String = cleanBase() + zipUrl
+
     fun selectThumbnail(jobId: String, variant: String) {
         val body = JSONObject().apply { put("variant", variant) }.toString()
         request("POST", "/api/v1/jobs/$jobId/thumbnails/select", body)
