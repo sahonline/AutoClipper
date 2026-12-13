@@ -3,27 +3,31 @@ package com.autoclipper
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.unit.dp
+import com.autoclipper.model.DurationPreset
+import com.autoclipper.model.EditorSettings
+import com.autoclipper.model.sampleAgentsRunning
+import com.autoclipper.model.sampleCandidates
+import com.autoclipper.model.toggleCandidate
+import com.autoclipper.ui.CandidatesScreen
+import com.autoclipper.ui.EditorScreen
+import com.autoclipper.ui.HomeScreen
+import com.autoclipper.ui.JobProgressScreen
+import com.autoclipper.ui.ResultScreen
+
+private enum class Screen { HOME, CANDIDATES, EDITOR, PROGRESS, RESULT }
 
 /**
- * Tahap 1 — scaffolding saja.
- * Layar utama placeholder: tempel link (belum dikirim ke mana-mana),
- * belum ada koneksi backend, belum ada 5 agent, belum ada render/publish.
- * Ini proyek Auto Clipper khusus, berbeda dari Ruang Cheat Clip v2
- * dan dari AgentKantor umum.
+ * Chunk 3 — UI remote APK, navigasi 5 layar dengan data contoh.
+ * Belum ada koneksi backend / API /api/v1, belum ada job sungguhan.
+ * Layar: Home → Kandidat → Editor → Progres → Hasil.
  */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -34,24 +38,65 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background,
                 ) {
+                    var screen by remember { mutableStateOf(Screen.HOME) }
                     var link by remember { mutableStateOf("") }
-                    Column(modifier = Modifier.padding(16.dp)) {
-                        Text(
-                            text = "Auto Clipper",
-                            style = MaterialTheme.typography.headlineMedium,
+                    var preset by remember { mutableStateOf(DurationPreset.THIRTY) }
+                    var candidates by remember { mutableStateOf(sampleCandidates()) }
+                    var editorSettings by remember { mutableStateOf(EditorSettings()) }
+                    var resultTitle by remember { mutableStateOf("WINDAH JUAL MOBIL EMAS?! LANGSUNG TAJIR \$28 RIBU?!") }
+                    var resultDescription by remember { mutableStateOf("Klip gaming FRUNSKY GG — momen Windah Basudara.") }
+                    var resultTags by remember { mutableStateOf("windah, gta, gaming, short") }
+                    var selectedThumbnail by remember { mutableStateOf(2) }
+                    var publishYoutube by remember { mutableStateOf(true) }
+                    var publishTiktok by remember { mutableStateOf(true) }
+                    var publishFacebook by remember { mutableStateOf(true) }
+
+                    when (screen) {
+                        Screen.HOME -> HomeScreen(
+                            link = link,
+                            onLinkChange = { link = it },
+                            preset = preset,
+                            onPresetChange = { preset = it },
+                            onSubmit = { screen = Screen.CANDIDATES },
                         )
-                        Text(
-                            text = "Scaffolding Tahap 1 — belum terhubung ke backend.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            modifier = Modifier.padding(top = 8.dp),
+                        Screen.CANDIDATES -> CandidatesScreen(
+                            candidates = candidates,
+                            onToggle = { id -> candidates = toggleCandidate(candidates, id) },
+                            onNext = { screen = Screen.EDITOR },
+                            onBack = { screen = Screen.HOME },
                         )
-                        OutlinedTextField(
-                            value = link,
-                            onValueChange = { link = it },
-                            label = { Text("Tempel link YouTube") },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 16.dp),
+                        Screen.EDITOR -> EditorScreen(
+                            settings = editorSettings,
+                            onSettingsChange = { editorSettings = it },
+                            onRender = { screen = Screen.PROGRESS },
+                            onBack = { screen = Screen.CANDIDATES },
+                        )
+                        Screen.PROGRESS -> JobProgressScreen(
+                            progress = 0.65f,
+                            stageText = "Contoh: Editor lagi render klip 2 dari 3 — angka ini nanti dari backend.",
+                            agents = sampleAgentsRunning(),
+                            onShowResult = { screen = Screen.RESULT },
+                            onBack = { screen = Screen.EDITOR },
+                        )
+                        Screen.RESULT -> ResultScreen(
+                            title = resultTitle,
+                            onTitleChange = { resultTitle = it },
+                            description = resultDescription,
+                            onDescriptionChange = { resultDescription = it },
+                            tags = resultTags,
+                            onTagsChange = { resultTags = it },
+                            selectedThumbnail = selectedThumbnail,
+                            onThumbnailChange = { selectedThumbnail = it },
+                            publishYoutube = publishYoutube,
+                            onPublishYoutubeChange = { publishYoutube = it },
+                            publishTiktok = publishTiktok,
+                            onPublishTiktokChange = { publishTiktok = it },
+                            publishFacebook = publishFacebook,
+                            onPublishFacebookChange = { publishFacebook = it },
+                            onBackHome = {
+                                candidates = sampleCandidates()
+                                screen = Screen.HOME
+                            },
                         )
                     }
                 }
