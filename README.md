@@ -3,7 +3,13 @@
 APK Android di HP cuma remote + monitor. Kotlin + Jetpack Compose,
 build lewat GitHub Actions.
 
-## Status: Tahap 5 selesai, ter-push ke GitHub (CI sedang dicek)
+## Status: Tahap 6 selesai, ter-push ke GitHub (CI sedang dicek)
+
+Tahap 6 APK: tombol "Siapkan Publish" di layar Hasil — panggil
+`POST /publish` dengan platform tercentang, tampilkan rencana +
+instruksi jalur per platform.
+
+## Status lama: Tahap 5 selesai, ter-push ke GitHub (CI sedang dicek)
 
 Tahap 5 APK: tombol "Unduh Hasil (ZIP)" di layar Hasil — panggil
 `POST /export`, tampilkan ukuran + masa berlaku 24 jam, lalu buka
