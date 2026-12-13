@@ -73,6 +73,7 @@ class MainActivity : ComponentActivity() {
                     var thumbnails by remember { mutableStateOf<List<ThumbnailVariant>>(emptyList()) }
                     var thumbnailInfo by remember { mutableStateOf("") }
                     var downloadInfo by remember { mutableStateOf("") }
+                    var publishInfo by remember { mutableStateOf("") }
                     val context = LocalContext.current
                     var resultTitle by remember { mutableStateOf("WINDAH JUAL MOBIL EMAS?! LANGSUNG TAJIR \$28 RIBU?!") }
                     var resultDescription by remember { mutableStateOf("Klip gaming FRUNSKY GG — momen Windah Basudara.") }
@@ -298,6 +299,30 @@ class MainActivity : ComponentActivity() {
                             },
                             thumbnailInfo = thumbnailInfo,
                             downloadInfo = downloadInfo,
+                            publishInfo = publishInfo,
+                            onPublish = {
+                                val id = jobId
+                                if (id == null || offlineMode) {
+                                    publishInfo = "Publish butuh job nyata dari backend."
+                                } else {
+                                    val platforms = buildList {
+                                        if (publishYoutube) add("youtube_shorts")
+                                        if (publishTiktok) add("tiktok")
+                                        if (publishFacebook) add("facebook")
+                                    }
+                                    publishInfo = "Menyiapkan rencana publish..."
+                                    scope.launch {
+                                        try {
+                                            val plan = withContext(Dispatchers.IO) {
+                                                api().publishJob(id, platforms, selectedThumbnail)
+                                            }
+                                            publishInfo = plan.joinToString("\n")
+                                        } catch (e: Exception) {
+                                            publishInfo = "Gagal siapkan publish: ${e.message}"
+                                        }
+                                    }
+                                }
+                            },
                             onDownloadZip = {
                                 val id = jobId
                                 if (id == null || offlineMode) {
