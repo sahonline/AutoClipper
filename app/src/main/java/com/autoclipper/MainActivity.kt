@@ -15,6 +15,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import com.autoclipper.api.JobStatus
 import com.autoclipper.api.JobsApi
+import com.autoclipper.api.ThumbnailVariant
+import com.autoclipper.model.ClipCandidate
 import com.autoclipper.model.DurationPreset
 import com.autoclipper.model.EditorSettings
 import com.autoclipper.model.sampleAgentsRunning
@@ -64,6 +66,8 @@ class MainActivity : ComponentActivity() {
                     var isLoading by remember { mutableStateOf(false) }
                     var errorMessage by remember { mutableStateOf("") }
                     var offlineMode by remember { mutableStateOf(false) }
+                    var thumbnails by remember { mutableStateOf<List<ThumbnailVariant>>(emptyList()) }
+                    var thumbnailInfo by remember { mutableStateOf("") }
                     var resultTitle by remember { mutableStateOf("WINDAH JUAL MOBIL EMAS?! LANGSUNG TAJIR \$28 RIBU?!") }
                     var resultDescription by remember { mutableStateOf("Klip gaming FRUNSKY GG — momen Windah Basudara.") }
                     var resultTags by remember { mutableStateOf("windah, gta, gaming, short") }
@@ -134,6 +138,60 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
+                    fun trimClip(clip: ClipCandidate, start: Int, end: Int) {
+                        if (start < 0 || end <= start) {
+                            errorMessage = "Geser tidak valid: akhir harus setelah awal."
+                            return
+                        }
+                        val id = jobId
+                        if (id == null || offlineMode) {
+                            candidates = candidates.map {
+                                if (it.id == clip.id) it.copy(startSeconds = start, endSeconds = end) else it
+                            }
+                            return
+                        }
+                        scope.launch {
+                            try {
+                                val updated = withContext(Dispatchers.IO) {
+                                    api().trimCandidate(id, clip.id, start, end)
+                                }
+                                candidates = candidates.map {
+                                    if (it.id == clip.id) updated.copy(selected = it.selected) else it
+                                }
+                            } catch (e: Exception) {
+                                errorMessage = "Geser ditolak backend: ${e.message}"
+                            }
+                        }
+                    }
+
+                    fun loadThumbnailsForResult() {
+                        val id = jobId
+                        if (id == null || offlineMode) {
+                            screen = Screen.RESULT
+                            return
+                        }
+                        scope.launch {
+                            try {
+                                val results = withContext(Dispatchers.IO) { api().getResults(id) }
+                                val first = results.firstOrNull()
+                                if (first != null) {
+                                    val thumbs = withContext(Dispatchers.IO) {
+                                        api().generateThumbnails(id, first.clipId, resultTitle)
+                                    }
+                                    thumbnails = thumbs
+                                    thumbnailInfo = thumbs.joinToString(" · ") {
+                                        "${it.variant.uppercase()} score ${it.score}" +
+                                            if (it.withText) " + teks" else " tanpa teks"
+                                    }
+                                }
+                            } catch (e: Exception) {
+                                thumbnailInfo = "Thumbnail belum bisa dibuat: ${e.message}"
+                            } finally {
+                                screen = Screen.RESULT
+                            }
+                        }
+                    }
+
                     fun renderSelected() {
                         val id = jobId
                         if (id == null || offlineMode) {
@@ -196,6 +254,8 @@ class MainActivity : ComponentActivity() {
                         Screen.EDITOR -> EditorScreen(
                             settings = editorSettings,
                             onSettingsChange = { editorSettings = it },
+                            selectedCandidates = selectedCandidates(candidates),
+                            onTrim = { clip, start, end -> trimClip(clip, start, end) },
                             onRender = { renderSelected() },
                             onBack = { screen = Screen.CANDIDATES },
                         )
@@ -204,7 +264,7 @@ class MainActivity : ComponentActivity() {
                             stageText = jobStatus?.message
                                 ?: "Contoh: Editor lagi render klip 2 dari 3 — angka ini nanti dari backend.",
                             agents = if (jobStatus != null) jobStatus!!.agents else sampleAgentsRunning(),
-                            onShowResult = { screen = Screen.RESULT },
+                            onShowResult = { loadThumbnailsForResult() },
                             onBack = { screen = Screen.EDITOR },
                         )
                         Screen.RESULT -> ResultScreen(
@@ -215,7 +275,22 @@ class MainActivity : ComponentActivity() {
                             tags = resultTags,
                             onTagsChange = { resultTags = it },
                             selectedThumbnail = selectedThumbnail,
-                            onThumbnailChange = { selectedThumbnail = it },
+                            onThumbnailChange = {
+                                selectedThumbnail = it
+                                val id = jobId
+                                if (id != null && !offlineMode && thumbnails.isNotEmpty()) {
+                                    scope.launch {
+                                        try {
+                                            withContext(Dispatchers.IO) {
+                                                api().selectThumbnail(id, "v$it")
+                                            }
+                                        } catch (_: Exception) {
+                                            // Pilihan lokal tetap tersimpan.
+                                        }
+                                    }
+                                }
+                            },
+                            thumbnailInfo = thumbnailInfo,
                             publishYoutube = publishYoutube,
                             onPublishYoutubeChange = { publishYoutube = it },
                             publishTiktok = publishTiktok,
