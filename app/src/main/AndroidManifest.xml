@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <!-- Tahap 1 scaffolding: hanya INTERNET, untuk panggilan API backend nanti.
-         Belum ada koneksi backend, agent, download, atau upload di tahap ini. -->
+    <!-- INTERNET untuk panggilan API backend (Chunk 4).
+         usesCleartextTraffic=true karena backend lokal di LAN pakai http;
+         server production nanti pakai https. -->
     <uses-permission android:name="android.permission.INTERNET" />
 
     <application
@@ -12,7 +13,7 @@
         android:roundIcon="@drawable/ic_launcher"
         android:supportsRtl="true"
         android:theme="@style/Theme.AutoClipper"
-        android:usesCleartextTraffic="false">
+        android:usesCleartextTraffic="true">
 
         <activity
             android:name=".MainActivity"
