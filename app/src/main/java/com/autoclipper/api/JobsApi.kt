@@ -39,6 +39,14 @@ data class ResultClip(
     val downloadUrl: String,
 )
 
+data class ThumbnailVariant(
+    val variant: String,
+    val file: String,
+    val score: Float,
+    val withText: Boolean,
+    val url: String,
+)
+
 class JobsApi(private val baseUrl: String) {
 
     private fun cleanBase(): String = baseUrl.trim().trimEnd('/')
@@ -166,6 +174,57 @@ class JobsApi(private val baseUrl: String) {
 
     fun cancelJob(jobId: String): JobStatus =
         parseJob(request("POST", "/api/v1/jobs/$jobId/cancel"))
+
+    /** Tahap 4 — geser start/end kandidat (Step 2). */
+    fun trimCandidate(jobId: String, candidateId: String, startSeconds: Int, endSeconds: Int): ClipCandidate {
+        val body = JSONObject().apply {
+            put("start_seconds", startSeconds)
+            put("end_seconds", endSeconds)
+        }.toString()
+        val o = request("POST", "/api/v1/jobs/$jobId/candidates/$candidateId/trim", body)
+        return ClipCandidate(
+            id = o.getString("id"),
+            title = o.getString("title"),
+            startSeconds = o.getInt("start_seconds"),
+            endSeconds = o.getInt("end_seconds"),
+            score = o.getInt("score"),
+            quote = o.optString("quote", ""),
+            selected = o.optBoolean("selected", true),
+        )
+    }
+
+    /** Tahap 4 — buat 3 varian thumbnail dari MP4 hasil render. */
+    fun generateThumbnails(jobId: String, clipId: String, title: String?): List<ThumbnailVariant> {
+        val body = JSONObject().apply {
+            put("clip_id", clipId)
+            if (title != null) put("title", title)
+        }.toString()
+        val arr = requestArray("POST", "/api/v1/jobs/$jobId/thumbnails", body)
+        return parseThumbnails(arr)
+    }
+
+    fun getThumbnails(jobId: String): List<ThumbnailVariant> =
+        parseThumbnails(requestArray("GET", "/api/v1/jobs/$jobId/thumbnails"))
+
+    fun selectThumbnail(jobId: String, variant: String) {
+        val body = JSONObject().apply { put("variant", variant) }.toString()
+        request("POST", "/api/v1/jobs/$jobId/thumbnails/select", body)
+    }
+
+    private fun parseThumbnails(arr: JSONArray): List<ThumbnailVariant> {
+        val out = mutableListOf<ThumbnailVariant>()
+        for (i in 0 until arr.length()) {
+            val o = arr.getJSONObject(i)
+            out += ThumbnailVariant(
+                variant = o.getString("variant"),
+                file = o.getString("file"),
+                score = o.getDouble("score").toFloat(),
+                withText = o.getBoolean("with_text"),
+                url = o.getString("url"),
+            )
+        }
+        return out
+    }
 
     companion object {
         fun parseJob(obj: JSONObject): JobStatus {
