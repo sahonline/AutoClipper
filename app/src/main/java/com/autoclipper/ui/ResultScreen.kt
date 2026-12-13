@@ -40,6 +40,8 @@ fun ResultScreen(
     onBackHome: () -> Unit,
     downloadInfo: String = "",
     onDownloadZip: () -> Unit = {},
+    publishInfo: String = "",
+    onPublish: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.padding(16.dp)) {
@@ -125,14 +127,27 @@ fun ResultScreen(
             )
         }
         Button(
-            onClick = { /* Tahap 6: publish sungguhan */ },
+            onClick = onPublish,
             enabled = publishYoutube || publishTiktok || publishFacebook,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 16.dp),
         ) {
-            Text("Publish (contoh — belum aktif)")
+            Text("Siapkan Publish")
         }
+        if (publishInfo.isNotBlank()) {
+            Text(
+                text = publishInfo,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 8.dp),
+            )
+        }
+        Text(
+            text = "Publish utama lewat jalur tiap platform (YouTube Studio / TikTok / Facebook Page). " +
+                "Backend menyiapkan file + metadata + jadwal; upload-nya dari jalur itu, Buffer hanya cadangan.",
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(top = 8.dp),
+        )
         Button(
             onClick = onBackHome,
             modifier = Modifier
