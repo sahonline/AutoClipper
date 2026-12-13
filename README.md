@@ -3,7 +3,18 @@
 APK Android di HP cuma remote + monitor. Kotlin + Jetpack Compose,
 build lewat GitHub Actions.
 
-## Status: Tahap 1 selesai, CI hijau; Chunk 3 UI remote selesai di workspace (belum di-push)
+## Status: Chunk 4 sambung APK ke backend selesai di workspace (belum di-push)
+
+Chunk 4: `api/JobsApi.kt` (HttpURLConnection + org.json, tanpa library
+baru) — buat job, polling status sampai kandidat siap, ambil kandidat
+nyata, kirim centang + setting editor, mulai render, polling progres
++ 5 kartu agent nyata dari backend. Alamat backend diisi di layar
+Home (default emulator `http://10.0.2.2:27890`, HP pakai IP LAN
+backend, contoh `http://192.168.1.100:27890`). Bila backend tidak
+terjangkau, UI tetap jalan dengan kandidat contoh + pesan error.
+Test baru: `JobsApiTest` (parse status + 5 agent).
+
+## Status lama: Tahap 1 selesai, CI hijau; Chunk 3 UI remote selesai di workspace (belum di-push)
 
 Tahap 1: scaffolding + CI selesai, run GitHub Actions #1 **SUKSES**
 (2m57s, 13 Des 2026 17:05 WITA): unit test BUILD SUCCESSFUL, build
