@@ -3,7 +3,13 @@
 APK Android di HP cuma remote + monitor. Kotlin + Jetpack Compose,
 build lewat GitHub Actions.
 
-## Status: Tahap 4 selesai, ter-push ke GitHub (CI sedang dicek)
+## Status: Tahap 5 selesai, ter-push ke GitHub (CI sedang dicek)
+
+Tahap 5 APK: tombol "Unduh Hasil (ZIP)" di layar Hasil — panggil
+`POST /export`, tampilkan ukuran + masa berlaku 24 jam, lalu buka
+URL ZIP di browser HP supaya terunduh.
+
+## Status lama: Tahap 4 selesai, ter-push ke GitHub (CI sedang dicek)
 
 Tahap 4 APK: Editor bisa geser klip terpilih (Mulai/Akhir ±5 detik,
 dikirim ke backend lewat `POST .../trim`, validasi backend);
