@@ -30,6 +30,7 @@ fun ResultScreen(
     onTagsChange: (String) -> Unit,
     selectedThumbnail: Int,
     onThumbnailChange: (Int) -> Unit,
+    thumbnailInfo: String = "",
     publishYoutube: Boolean,
     onPublishYoutubeChange: (Boolean) -> Unit,
     publishTiktok: Boolean,
@@ -84,7 +85,8 @@ fun ResultScreen(
             }
         }
         Text(
-            text = "Thumbnail: frame asli hasil render, hanya teks komik/panah/garis kecepatan ditambah.",
+            text = if (thumbnailInfo.isNotBlank()) thumbnailInfo
+                else "Thumbnail: frame asli hasil render, hanya teks komik/panah/garis kecepatan ditambah.",
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(top = 4.dp),
         )
