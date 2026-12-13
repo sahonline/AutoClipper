@@ -38,6 +38,8 @@ fun ResultScreen(
     publishFacebook: Boolean,
     onPublishFacebookChange: (Boolean) -> Unit,
     onBackHome: () -> Unit,
+    downloadInfo: String = "",
+    onDownloadZip: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.padding(16.dp)) {
@@ -106,6 +108,21 @@ fun ResultScreen(
         Row(verticalAlignment = Alignment.CenterVertically) {
             Checkbox(checked = publishFacebook, onCheckedChange = onPublishFacebookChange)
             Text("Facebook")
+        }
+        Button(
+            onClick = onDownloadZip,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp),
+        ) {
+            Text("Unduh Hasil (ZIP)")
+        }
+        if (downloadInfo.isNotBlank()) {
+            Text(
+                text = downloadInfo,
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(top = 8.dp),
+            )
         }
         Button(
             onClick = { /* Tahap 6: publish sungguhan */ },
