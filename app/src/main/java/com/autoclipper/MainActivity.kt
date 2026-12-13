@@ -1,8 +1,12 @@
 package com.autoclipper
 
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -68,6 +72,8 @@ class MainActivity : ComponentActivity() {
                     var offlineMode by remember { mutableStateOf(false) }
                     var thumbnails by remember { mutableStateOf<List<ThumbnailVariant>>(emptyList()) }
                     var thumbnailInfo by remember { mutableStateOf("") }
+                    var downloadInfo by remember { mutableStateOf("") }
+                    val context = LocalContext.current
                     var resultTitle by remember { mutableStateOf("WINDAH JUAL MOBIL EMAS?! LANGSUNG TAJIR \$28 RIBU?!") }
                     var resultDescription by remember { mutableStateOf("Klip gaming FRUNSKY GG — momen Windah Basudara.") }
                     var resultTags by remember { mutableStateOf("windah, gta, gaming, short") }
@@ -291,6 +297,30 @@ class MainActivity : ComponentActivity() {
                                 }
                             },
                             thumbnailInfo = thumbnailInfo,
+                            downloadInfo = downloadInfo,
+                            onDownloadZip = {
+                                val id = jobId
+                                if (id == null || offlineMode) {
+                                    downloadInfo = "Unduh butuh job nyata dari backend."
+                                } else {
+                                    downloadInfo = "Membuat ZIP..."
+                                    scope.launch {
+                                        try {
+                                            val (zipUrl, size) = withContext(Dispatchers.IO) {
+                                                api().exportJob(id)
+                                            }
+                                            val mb = size / 1024.0 / 1024.0
+                                            downloadInfo = "ZIP siap: %.1f MB, aman 24 jam. Membuka unduhan...".format(mb)
+                                            val fullUrl = api().exportDownloadUrl(id, zipUrl)
+                                            context.startActivity(
+                                                Intent(Intent.ACTION_VIEW, Uri.parse(fullUrl))
+                                            )
+                                        } catch (e: Exception) {
+                                            downloadInfo = "Gagal buat ZIP: ${e.message}"
+                                        }
+                                    }
+                                }
+                            },
                             publishYoutube = publishYoutube,
                             onPublishYoutubeChange = { publishYoutube = it },
                             publishTiktok = publishTiktok,
