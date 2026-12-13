@@ -55,4 +55,9 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.2")
 
     testImplementation("junit:junit:4.13.2")
+    // org.json bawaan Android hanya stub di unit test JVM (setiap
+    // pemakaian melempar RuntimeException). Library ini HANYA untuk
+    // test, supaya JobsApiTest bisa parse JSON sungguhan; di HP tetap
+    // pakai org.json bawaan Android.
+    testImplementation("org.json:json:20240303")
 }
