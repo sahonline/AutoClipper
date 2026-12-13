@@ -16,18 +16,22 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.autoclipper.model.ClipCandidate
 import com.autoclipper.model.EditorSettings
 import com.autoclipper.model.StreamerLayout
 import com.autoclipper.model.SubtitleStyle
 
 /**
- * Step 3 — editor: judul hook, gaya subtitle, layout streamer, watermark.
- * Setting disimpan per job dan dikirim ke backend saat render (Tahap 2+).
+ * Step 2 + 3 — editor: geser start/end klip terpilih (Step 2, Tahap 4),
+ * lalu judul hook, gaya subtitle, layout streamer, watermark (Step 3).
+ * Setting disimpan per job dan dikirim ke backend saat render.
  */
 @Composable
 fun EditorScreen(
     settings: EditorSettings,
     onSettingsChange: (EditorSettings) -> Unit,
+    selectedCandidates: List<ClipCandidate>,
+    onTrim: (ClipCandidate, Int, Int) -> Unit,
     onRender: () -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
@@ -37,6 +41,39 @@ fun EditorScreen(
             text = "Editor Klip",
             style = MaterialTheme.typography.headlineMedium,
         )
+        if (selectedCandidates.isNotEmpty()) {
+            Text(
+                text = "Geser klip (Step 2)",
+                style = MaterialTheme.typography.titleMedium,
+                modifier = Modifier.padding(top = 16.dp),
+            )
+            selectedCandidates.forEach { clip ->
+                Column(modifier = Modifier.padding(top = 8.dp)) {
+                    Text(
+                        text = "${clip.title} — ${clip.startSeconds}s sampai ${clip.endSeconds}s " +
+                            "(${clip.durationSeconds} detik, score ${clip.score})",
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Row(modifier = Modifier.padding(top = 4.dp)) {
+                        Button(
+                            onClick = { onTrim(clip, clip.startSeconds - 5, clip.endSeconds) },
+                            modifier = Modifier.padding(end = 8.dp),
+                        ) { Text("Mulai -5s") }
+                        Button(
+                            onClick = { onTrim(clip, clip.startSeconds + 5, clip.endSeconds) },
+                            modifier = Modifier.padding(end = 8.dp),
+                        ) { Text("Mulai +5s") }
+                        Button(
+                            onClick = { onTrim(clip, clip.startSeconds, clip.endSeconds - 5) },
+                            modifier = Modifier.padding(end = 8.dp),
+                        ) { Text("Akhir -5s") }
+                        Button(
+                            onClick = { onTrim(clip, clip.startSeconds, clip.endSeconds + 5) },
+                        ) { Text("Akhir +5s") }
+                    }
+                }
+            }
+        }
         OutlinedTextField(
             value = settings.hookTitle,
             onValueChange = { onSettingsChange(settings.copy(hookTitle = it)) },
