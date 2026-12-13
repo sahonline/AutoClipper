@@ -3,7 +3,15 @@
 APK Android di HP cuma remote + monitor. Kotlin + Jetpack Compose,
 build lewat GitHub Actions.
 
-## Status: Chunk 4 sambung APK ke backend selesai di workspace (belum di-push)
+## Status: Tahap 4 selesai, ter-push ke GitHub (CI sedang dicek)
+
+Tahap 4 APK: Editor bisa geser klip terpilih (Mulai/Akhir ±5 detik,
+dikirim ke backend lewat `POST .../trim`, validasi backend);
+layar Hasil memuat 3 varian thumbnail dari backend setelah render
+selesai dan menampilkan info score-nya; pilih varian dikirim ke
+backend (`POST .../thumbnails/select`).
+
+## Status lama: Chunk 4 sambung APK ke backend selesai di workspace (belum di-push)
 
 Chunk 4: `api/JobsApi.kt` (HttpURLConnection + org.json, tanpa library
 baru) — buat job, polling status sampai kandidat siap, ambil kandidat
