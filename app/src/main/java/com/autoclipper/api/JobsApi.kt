@@ -207,6 +207,35 @@ class JobsApi(private val baseUrl: String) {
         parseThumbnails(requestArray("GET", "/api/v1/jobs/$jobId/thumbnails"))
 
     /** Tahap 5 — buat ZIP hasil, kembalikan ukuran + URL unduh. */
+    /** Tahap 6 — buat rencana publish, kembalikan info per platform. */
+    fun publishJob(jobId: String, platforms: List<String>, thumbnailVariant: Int?): List<String> {
+        val body = JSONObject().apply {
+            put("platforms", JSONArray(platforms))
+            if (thumbnailVariant != null) put("thumbnail_variant", thumbnailVariant)
+        }.toString()
+        val o = request("POST", "/api/v1/jobs/$jobId/publish", body)
+        val plan = o.getJSONArray("plan")
+        val out = mutableListOf<String>()
+        for (i in 0 until plan.length()) {
+            val p = plan.getJSONObject(i)
+            out += "${p.getString("label")}: ${p.getString("status")} — ${p.getString("instruction")}"
+        }
+        return out
+    }
+
+    fun getPublishStatus(jobId: String): List<String> {
+        val o = request("GET", "/api/v1/jobs/$jobId/publish")
+        val arr = o.getJSONArray("platforms")
+        val out = mutableListOf<String>()
+        for (i in 0 until arr.length()) {
+            val p = arr.getJSONObject(i)
+            val url = p.optString("result_url", "")
+            out += "${p.getString("platform")}: ${p.getString("status")}" +
+                if (url.isNotBlank()) " — $url" else ""
+        }
+        return out
+    }
+
     fun exportJob(jobId: String): Pair<String, Long> {
         val o = request("POST", "/api/v1/jobs/$jobId/export")
         return o.getString("zip_url") to o.getLong("size_bytes")
