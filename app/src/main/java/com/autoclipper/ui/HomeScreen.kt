@@ -15,9 +15,10 @@ import androidx.compose.ui.unit.dp
 import com.autoclipper.model.DurationPreset
 
 /**
- * Step 1 — tempel link + pilih durasi.
- * Tombol hanya pindah ke layar kandidat (data contoh).
- * Belum kirim ke backend.
+ * Step 1 — tempel link + pilih durasi + alamat backend.
+ * Tombol kirim job ke backend /api/v1 (Chunk 4). Bila backend
+ * tidak terjangkau, MainActivity menampilkan pesan error dan
+ * memakai data contoh supaya UI tetap bisa dilihat.
  */
 @Composable
 fun HomeScreen(
@@ -25,6 +26,10 @@ fun HomeScreen(
     onLinkChange: (String) -> Unit,
     preset: DurationPreset,
     onPresetChange: (DurationPreset) -> Unit,
+    backendUrl: String,
+    onBackendUrlChange: (String) -> Unit,
+    isLoading: Boolean,
+    errorMessage: String,
     onSubmit: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -61,17 +66,33 @@ fun HomeScreen(
                 )
             }
         }
+        OutlinedTextField(
+            value = backendUrl,
+            onValueChange = onBackendUrlChange,
+            label = { Text("Alamat backend (contoh: http://192.168.1.100:27890)") },
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 16.dp),
+        )
         Button(
             onClick = onSubmit,
-            enabled = link.isNotBlank(),
+            enabled = link.isNotBlank() && !isLoading,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 24.dp),
         ) {
-            Text("Minta Buatkan Klip")
+            Text(if (isLoading) "Mengirim job..." else "Minta Buatkan Klip")
+        }
+        if (errorMessage.isNotBlank()) {
+            Text(
+                text = errorMessage,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(top = 12.dp),
+            )
         }
         Text(
-            text = "Contoh Chunk 3: tombol ini menampilkan 6 kandidat contoh, belum job sungguhan.",
+            text = "Backend di server/VM, bukan di HP. Bila backend tidak terjangkau, kandidat contoh ditampilkan supaya UI tetap bisa dilihat.",
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(top = 12.dp),
         )
