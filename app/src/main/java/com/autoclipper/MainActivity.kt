@@ -6,28 +6,43 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import com.autoclipper.api.JobStatus
+import com.autoclipper.api.JobsApi
 import com.autoclipper.model.DurationPreset
 import com.autoclipper.model.EditorSettings
 import com.autoclipper.model.sampleAgentsRunning
 import com.autoclipper.model.sampleCandidates
+import com.autoclipper.model.selectedCandidates
 import com.autoclipper.model.toggleCandidate
 import com.autoclipper.ui.CandidatesScreen
 import com.autoclipper.ui.EditorScreen
 import com.autoclipper.ui.HomeScreen
 import com.autoclipper.ui.JobProgressScreen
 import com.autoclipper.ui.ResultScreen
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private enum class Screen { HOME, CANDIDATES, EDITOR, PROGRESS, RESULT }
 
 /**
- * Chunk 3 — UI remote APK, navigasi 5 layar dengan data contoh.
- * Belum ada koneksi backend / API /api/v1, belum ada job sungguhan.
- * Layar: Home → Kandidat → Editor → Progres → Hasil.
+ * Chunk 4 — APK tersambung ke backend /api/v1.
+ *
+ * Alur: Home kirim job → polling status sampai kandidat siap →
+ * Kandidat (nyata dari backend, atau contoh bila backend tidak
+ * terjangkau) → Editor kirim centang → Render → polling progres
+ * nyata dari backend → Hasil.
+ *
+ * Bila backend tidak terjangkau sama sekali, UI tetap jalan dengan
+ * data contoh dan pesan error yang jelas — tidak diam-diam gagal.
  */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -41,8 +56,14 @@ class MainActivity : ComponentActivity() {
                     var screen by remember { mutableStateOf(Screen.HOME) }
                     var link by remember { mutableStateOf("") }
                     var preset by remember { mutableStateOf(DurationPreset.THIRTY) }
+                    var backendUrl by remember { mutableStateOf("http://10.0.2.2:27890") }
                     var candidates by remember { mutableStateOf(sampleCandidates()) }
                     var editorSettings by remember { mutableStateOf(EditorSettings()) }
+                    var jobId by remember { mutableStateOf<String?>(null) }
+                    var jobStatus by remember { mutableStateOf<JobStatus?>(null) }
+                    var isLoading by remember { mutableStateOf(false) }
+                    var errorMessage by remember { mutableStateOf("") }
+                    var offlineMode by remember { mutableStateOf(false) }
                     var resultTitle by remember { mutableStateOf("WINDAH JUAL MOBIL EMAS?! LANGSUNG TAJIR \$28 RIBU?!") }
                     var resultDescription by remember { mutableStateOf("Klip gaming FRUNSKY GG — momen Windah Basudara.") }
                     var resultTags by remember { mutableStateOf("windah, gta, gaming, short") }
@@ -50,6 +71,109 @@ class MainActivity : ComponentActivity() {
                     var publishYoutube by remember { mutableStateOf(true) }
                     var publishTiktok by remember { mutableStateOf(true) }
                     var publishFacebook by remember { mutableStateOf(true) }
+                    val scope = rememberCoroutineScope()
+
+                    fun api(): JobsApi = JobsApi(backendUrl)
+
+                    fun submitJob() {
+                        isLoading = true
+                        errorMessage = ""
+                        offlineMode = false
+                        scope.launch {
+                            try {
+                                val job = withContext(Dispatchers.IO) {
+                                    api().createJob(link, preset)
+                                }
+                                jobId = job.jobId
+                                jobStatus = job
+                                // Polling sampai kandidat siap (maks ~2 menit).
+                                for (i in 0 until 60) {
+                                    delay(2000)
+                                    val current = withContext(Dispatchers.IO) {
+                                        api().getJob(job.jobId)
+                                    }
+                                    jobStatus = current
+                                    if (current.status == "candidates_ready" ||
+                                        current.status == "failed" ||
+                                        current.status == "cancelled"
+                                    ) break
+                                }
+                                val finalStatus = withContext(Dispatchers.IO) {
+                                    api().getJob(job.jobId)
+                                }
+                                jobStatus = finalStatus
+                                if (finalStatus.status == "candidates_ready") {
+                                    val real = withContext(Dispatchers.IO) {
+                                        api().getCandidates(job.jobId)
+                                    }
+                                    if (real.isNotEmpty()) {
+                                        candidates = real
+                                        if (real.firstOrNull()?.title?.isNotBlank() == true) {
+                                            resultTitle = real.maxByOrNull { it.score }?.title
+                                                ?: resultTitle
+                                        }
+                                    }
+                                    screen = Screen.CANDIDATES
+                                } else {
+                                    errorMessage = "Job gagal: ${finalStatus.message} " +
+                                        finalStatus.status + ". Menampilkan kandidat contoh."
+                                    offlineMode = true
+                                    candidates = sampleCandidates()
+                                    screen = Screen.CANDIDATES
+                                }
+                            } catch (e: Exception) {
+                                errorMessage = "Backend tidak terjangkau (${e.message}). " +
+                                    "Periksa alamat backend, lalu coba lagi. " +
+                                    "Menampilkan kandidat contoh."
+                                offlineMode = true
+                                candidates = sampleCandidates()
+                                screen = Screen.CANDIDATES
+                            } finally {
+                                isLoading = false
+                            }
+                        }
+                    }
+
+                    fun renderSelected() {
+                        val id = jobId
+                        if (id == null || offlineMode) {
+                            screen = Screen.PROGRESS
+                            return
+                        }
+                        scope.launch {
+                            try {
+                                withContext(Dispatchers.IO) {
+                                    api().selectClips(id, selectedCandidates(candidates).map { it.id }, editorSettings)
+                                    api().startRender(id)
+                                }
+                                screen = Screen.PROGRESS
+                            } catch (e: Exception) {
+                                errorMessage = "Gagal mulai render: ${e.message}"
+                                screen = Screen.PROGRESS
+                            }
+                        }
+                    }
+
+                    // Polling progres saat di layar Progres (hanya bila ada job nyata).
+                    LaunchedEffect(screen, jobId) {
+                        val currentJobId = jobId
+                        if (screen == Screen.PROGRESS && currentJobId != null && !offlineMode) {
+                            while (true) {
+                                delay(2000)
+                                try {
+                                    val current = withContext(Dispatchers.IO) {
+                                        api().getJob(currentJobId)
+                                    }
+                                    jobStatus = current
+                                    if (current.status == "done" || current.status == "failed" ||
+                                        current.status == "cancelled"
+                                    ) break
+                                } catch (_: Exception) {
+                                    break
+                                }
+                            }
+                        }
+                    }
 
                     when (screen) {
                         Screen.HOME -> HomeScreen(
@@ -57,7 +181,11 @@ class MainActivity : ComponentActivity() {
                             onLinkChange = { link = it },
                             preset = preset,
                             onPresetChange = { preset = it },
-                            onSubmit = { screen = Screen.CANDIDATES },
+                            backendUrl = backendUrl,
+                            onBackendUrlChange = { backendUrl = it },
+                            isLoading = isLoading,
+                            errorMessage = errorMessage,
+                            onSubmit = { submitJob() },
                         )
                         Screen.CANDIDATES -> CandidatesScreen(
                             candidates = candidates,
@@ -68,13 +196,14 @@ class MainActivity : ComponentActivity() {
                         Screen.EDITOR -> EditorScreen(
                             settings = editorSettings,
                             onSettingsChange = { editorSettings = it },
-                            onRender = { screen = Screen.PROGRESS },
+                            onRender = { renderSelected() },
                             onBack = { screen = Screen.CANDIDATES },
                         )
                         Screen.PROGRESS -> JobProgressScreen(
-                            progress = 0.65f,
-                            stageText = "Contoh: Editor lagi render klip 2 dari 3 — angka ini nanti dari backend.",
-                            agents = sampleAgentsRunning(),
+                            progress = (jobStatus?.progress ?: 65) / 100f,
+                            stageText = jobStatus?.message
+                                ?: "Contoh: Editor lagi render klip 2 dari 3 — angka ini nanti dari backend.",
+                            agents = if (jobStatus != null) jobStatus!!.agents else sampleAgentsRunning(),
                             onShowResult = { screen = Screen.RESULT },
                             onBack = { screen = Screen.EDITOR },
                         )
@@ -95,6 +224,8 @@ class MainActivity : ComponentActivity() {
                             onPublishFacebookChange = { publishFacebook = it },
                             onBackHome = {
                                 candidates = sampleCandidates()
+                                jobId = null
+                                jobStatus = null
                                 screen = Screen.HOME
                             },
                         )
